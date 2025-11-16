@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography Tool</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Custom Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-indigo': '#667eea',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="container-card w-full max-w-4xl p-6 md:p-10 rounded-xl">
+        <h1 class="text-3xl font-bold text-white mb-6 text-center">
+            Steganography Communicator
+        </h1>
+
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-gray-600 mb-8">
+            <button id="encode-tab" onclick="switchTab('encode')" class="flex-1 py-3 text-lg font-medium text-gray-400 hover:text-white transition duration-200 tab-active">
+                Encode (Hide Data)
+            </button>
+            <button id="decode-tab" onclick="switchTab('decode')" class="flex-1 py-3 text-lg font-medium text-gray-400 hover:text-white transition duration-200">
+                Decode (Extract Data)
+            </button>
+        </div>
+
+        <!-- Notification Message Box (Client-side use only for confirmation/errors) -->
+        <div id="message-box" class="fixed bottom-4 right-4 p-4 rounded-lg shadow-2xl transition-all duration-300 message-box-hidden" role="alert">
+            <p id="message-text" class="font-medium text-sm text-white"></p>
+        </div>
+
+        <!-- Content Area -->
+        <div id="encode-content" class="tab-content">
+            <form action="{{ url_for('encode') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Section -->
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-white">1. Select Carrier File</h2>
+
+                    <!-- File Type Selector -->
+                    <div>
+                        <label for="file-type-encode" class="block text-sm font-medium text-gray-400 mb-2">Carrier Type</label>
+                        <select id="file-type-encode" name="file-type-encode" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo" onchange="updateEncodeUI(this.value)">
+                            <option value="image">Image (PNG/JPG)</option>
+                            <option value="text">Text File (.txt)</option>
+                            <option value="pdf">PDF (.pdf)</option>
+                        </select>
+                        <p id="stego-note-encode" class="mt-1 text-xs text-yellow-400">*Encoding for Text and PDF is handled on the Flask backend.</p>
+                    </div>
+
+                    <!-- Algorithm Selector (for images) -->
+                    <div id="algorithm-selector">
+                        <label for="algorithm-encode" class="block text-sm font-medium text-gray-400 mb-2">Steganography Algorithm</label>
+                        <select id="algorithm-encode" name="algorithm-encode" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo">
+                            <option value="lsb">LSB - Least Significant Bit (Fast, PNG)</option>
+                            <option value="f5">F5 - JPEG Resilient (Compression Resistant)</option>
+                            <option value="dct">DCT - Robust Transform (High Quality)</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-400">F5 and DCT are more resilient to compression and image processing.</p>
+                    </div>
+
+                    <!-- File Upload -->
+                    <label class="block">
+                        <span class="sr-only">Choose file</span>
+                        <div id="file-drop-area-encode" class="file-input-container flex items-center justify-center w-full p-6 rounded-lg cursor-pointer bg-gray-700 text-gray-400">
+                            <input type="file" id="carrier-file-encode" name="carrier-file-encode" class="hidden" accept="image/*" required />
+                            <p id="file-upload-status-encode">Click to select an Image file</p>
+                        </div>
+                    </label>
+
+                    <h2 class="text-xl font-semibold text-white pt-4">2. Message to Hide</h2>
+                    <textarea id="secret-message" name="secret-message" rows="5" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo resize-none" placeholder="Enter the secret message here..." required></textarea>
+
+                    <button type="submit" class="w-full py-3 bg-primary-indigo hover:bg-indigo-700 text-white font-bold rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary-indigo focus:ring-offset-2 focus:ring-offset-gray-800">
+                        <span id="encode-button-text">Encode Message and Download File</span>
+                    </button>
+                </div>
+
+                <!-- Output Section -->
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-white">Encoding Process Notes</h2>
+                    <div class="p-4 bg-gray-700 rounded-lg text-gray-300 h-64">
+                        <p class="font-semibold mb-2 text-white">Process:</p>
+                        <ul class="list-disc list-inside text-sm space-y-1">
+                            <li><strong>LSB:</strong> Fast, works best with PNG. Not resilient to compression.</li>
+                            <li><strong>F5:</strong> JPEG-optimized, resilient to compression. Uses DCT coefficients.</li>
+                            <li><strong>DCT:</strong> Robust to image processing, high quality preservation.</li>
+                            <li>Text files use marker-based encoding.</li>
+                            <li>PDF steganography is currently simulated.</li>
+                            <li>The resulting stego-file will automatically download upon successful encoding.</li>
+                        </ul>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div id="decode-content" class="tab-content hidden">
+            <form action="{{ url_for('decode') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Section -->
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-white">1. Select Stego File</h2>
+
+                    <!-- File Upload -->
+                    <label class="block">
+                        <span class="sr-only">Choose file</span>
+                        <div id="file-drop-area-decode" class="file-input-container flex items-center justify-center w-full p-6 rounded-lg cursor-pointer bg-gray-700 text-gray-400">
+                            <input type="file" id="stego-file-decode" name="stego-file-decode" class="hidden" required />
+                            <p id="file-upload-status-decode">Click to select the Stego Image/File</p>
+                        </div>
+                    </label>
+
+                    <!-- Algorithm Selector for Decoding -->
+                    <div id="algorithm-selector-decode">
+                        <label for="algorithm-decode" class="block text-sm font-medium text-gray-400 mb-2">Algorithm Used (for images)</label>
+                        <select id="algorithm-decode" name="algorithm-decode" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo">
+                            <option value="lsb">LSB - Least Significant Bit</option>
+                            <option value="f5">F5 - JPEG Resilient</option>
+                            <option value="dct">DCT - Robust Transform</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-400">Select the same algorithm used for encoding.</p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-primary-indigo hover:bg-indigo-700 text-white font-bold rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary-indigo focus:ring-offset-2 focus:ring-offset-gray-800">
+                        Decode Message from File
+                    </button>
+                </div>
+
+                <!-- Output Section -->
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-white">2. Decoded Message</h2>
+                    <textarea id="decoded-message" rows="8" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo resize-none" placeholder="The extracted secret message will appear here..." readonly>{{ decoded_message if decoded_message else '' }}</textarea>
+                    
+                    {% if decoded_message %}
+                        <p class="text-green-400 text-sm font-medium">Successfully processed result from Flask backend.</p>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- UI Logic ---
+        const encodeTab = document.getElementById('encode-tab');
+        const decodeTab = document.getElementById('decode-tab');
+        const encodeContent = document.getElementById('encode-content');
+        const decodeContent = document.getElementById('decode-content');
+        const decodedMessageTextarea = document.getElementById('decoded-message');
+
+        function switchTab(tab) {
+            encodeContent.classList.add('hidden');
+            decodeContent.classList.add('hidden');
+            encodeTab.classList.remove('tab-active');
+            decodeTab.classList.remove('tab-active');
+
+            if (tab === 'encode') {
+                encodeContent.classList.remove('hidden');
+                encodeTab.classList.add('tab-active');
+            } else {
+                decodeContent.classList.remove('hidden');
+                decodeTab.classList.add('tab-active');
+            }
+        }
+
+        function updateEncodeUI(fileType) {
+            const fileInput = document.getElementById('carrier-file-encode');
+            const statusText = document.getElementById('file-upload-status-encode');
+            const algorithmSelector = document.getElementById('algorithm-selector');
+            
+            if (fileType === 'image') {
+                fileInput.accept = 'image/*';
+                statusText.textContent = 'Click to select an Image file (PNG, JPG)';
+                algorithmSelector.style.display = 'block';
+            } else if (fileType === 'text') {
+                fileInput.accept = '.txt';
+                statusText.textContent = 'Click to select a Text file (.txt)';
+                algorithmSelector.style.display = 'none';
+            } else if (fileType === 'pdf') {
+                fileInput.accept = '.pdf';
+                statusText.textContent = 'Click to select a PDF file (.pdf)';
+                algorithmSelector.style.display = 'none';
+            }
+        }
+
+        // Initialize file input status
+        document.getElementById('carrier-file-encode').addEventListener('change', (e) => {
+            const fileName = e.target.files[0] ? e.target.files[0].name : 'Click to select an Image file';
+            document.getElementById('file-upload-status-encode').textContent = fileName;
+        });
+
+        document.getElementById('stego-file-decode').addEventListener('change', (e) => {
+            const fileName = e.target.files[0] ? e.target.files[0].name : 'Click to select the Stego Image/File';
+            document.getElementById('file-upload-status-decode').textContent = fileName;
+        });
+
+        // Check for decoded message in template context to automatically switch tab
+        document.addEventListener('DOMContentLoaded', () => {
+            if (decodedMessageTextarea.value.trim() !== "") {
+                switchTab('decode');
+            } else {
+                switchTab('encode');
+            }
+            updateEncodeUI(document.getElementById('file-type-encode').value);
+        });
+    </script>
+</body>
+</html>
