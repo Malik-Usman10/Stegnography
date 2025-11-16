@@ -124,81 +124,144 @@ def _decode_lsb(img: Image) -> str:
 
 def _encode_f5(img: Image, message: str) -> Image:
     """
-    F5 Algorithm - Embeds data using LSB of pixel values with spread spectrum.
-    More resilient to JPEG compression than pure DCT sign embedding.
+    F5 Algorithm - Embeds data in DCT coefficients using permutation and modulation.
+    Works in frequency domain to survive JPEG compression.
     """
     data_to_hide = message.encode('utf-8') + MESSAGE_STOP_MARKER
     
-    # Convert to numpy array
-    img_array = np.array(img)
+    # Convert to YCbCr (better for JPEG)
+    img_ycbcr = img.convert('YCbCr')
+    img_array = np.array(img_ycbcr)
+    
     height, width = img_array.shape[:2]
+    new_height = (height // 8) * 8
+    new_width = (width // 8) * 8
+    img_array = img_array[:new_height, :new_width]
     
     # Convert data to bits
     binary_data = [int(bit) for byte in data_to_hide for bit in f'{byte:08b}']
     
-    # Use a pseudo-random sequence for spreading (F5 characteristic)
-    np.random.seed(12345)  # Fixed seed for reproducibility
-    total_pixels = height * width * 3
+    # Check capacity - use Y channel only, 10 coefficients per block
+    num_blocks = (new_height // 8) * (new_width // 8)
+    max_bits = num_blocks * 10
+    if len(binary_data) > max_bits:
+        raise ValueError(f"Message too long for F5! Max capacity is approx. {max_bits // 8} bytes.")
     
-    # Check capacity
-    if len(binary_data) > total_pixels // 2:
-        raise ValueError(f"Message too long for F5! Max capacity is approx. {total_pixels // 16} bytes.")
+    bit_index = 0
     
-    # Generate random positions for embedding (spread spectrum)
-    positions = np.random.permutation(total_pixels)[:len(binary_data)]
+    # Work on Y channel (luminance)
+    y_channel = img_array[:, :, 0].astype(float)
     
-    # Flatten image for easier indexing
-    flat_img = img_array.reshape(-1)
+    # Use fewer, more robust positions (F5 style - avoiding DC and high freq)
+    coeff_positions = [
+        (1, 2), (2, 1), (2, 2), (3, 1), (1, 3),
+        (2, 3), (3, 2), (3, 3), (4, 2), (2, 4)
+    ]
     
-    # Embed bits at random positions using LSB with modulation
-    for idx, bit in enumerate(binary_data):
-        pos = positions[idx]
-        pixel_val = flat_img[pos]
+    # Process 8x8 blocks
+    for i in range(0, new_height, 8):
+        for j in range(0, new_width, 8):
+            if bit_index >= len(binary_data):
+                break
+                
+            block = y_channel[i:i+8, j:j+8]
+            dct_block = dct(dct(block.T, norm='ortho').T, norm='ortho')
+            
+            # Embed in ALL positions consistently (no skipping)
+            for pos in coeff_positions:
+                if bit_index >= len(binary_data):
+                    break
+                    
+                x, y = pos
+                coeff = dct_block[x, y]
+                
+                # Quantization-based embedding (similar to JPEG quantization)
+                quant = 10  # Quantization step
+                quantized = round(coeff / quant)
+                
+                # Ensure non-zero for robustness
+                if quantized == 0:
+                    quantized = 1 if coeff >= 0 else -1
+                
+                # Embed bit using parity of quantized value
+                if binary_data[bit_index] == 0:
+                    # Make even
+                    if abs(quantized) % 2 != 0:
+                        if quantized > 0:
+                            quantized += 1
+                        else:
+                            quantized -= 1
+                else:
+                    # Make odd
+                    if abs(quantized) % 2 == 0:
+                        if quantized > 0:
+                            quantized += 1
+                        else:
+                            quantized -= 1
+                
+                # Reconstruct coefficient
+                dct_block[x, y] = quantized * quant
+                bit_index += 1
+            
+            # Inverse DCT
+            idct_block = idct(idct(dct_block.T, norm='ortho').T, norm='ortho')
+            y_channel[i:i+8, j:j+8] = idct_block
         
-        # Modify LSB but ensure value stays in valid range
-        if bit == 0:
-            flat_img[pos] = (pixel_val & 0xFE)  # Make even
-        else:
-            flat_img[pos] = (pixel_val | 0x01)  # Make odd
+        if bit_index >= len(binary_data):
+            break
     
-    # Reshape back to image
-    img_array = flat_img.reshape(img_array.shape)
+    img_array[:, :, 0] = np.clip(y_channel, 0, 255).astype(np.uint8)
     
-    return Image.fromarray(img_array)
+    result_img = Image.fromarray(img_array, 'YCbCr')
+    return result_img.convert('RGB')
 
 
 def _decode_f5(img: Image) -> str:
     """Decodes a message hidden using F5 algorithm."""
-    img_array = np.array(img)
+    img_ycbcr = img.convert('YCbCr')
+    img_array = np.array(img_ycbcr)
+    
     height, width = img_array.shape[:2]
+    new_height = (height // 8) * 8
+    new_width = (width // 8) * 8
+    img_array = img_array[:new_height, :new_width]
     
-    # Use same seed as encoding
-    np.random.seed(12345)
-    total_pixels = height * width * 3
-    
-    # We need to try extracting enough bits to find the marker
-    max_bits = min(total_pixels // 2, 50000)  # Reasonable limit
-    positions = np.random.permutation(total_pixels)[:max_bits]
-    
-    # Flatten image
-    flat_img = img_array.reshape(-1)
+    y_channel = img_array[:, :, 0].astype(float)
     
     binary_message = ""
     byte_sequence = bytearray()
     
-    # Extract bits from the same random positions
-    for pos in positions:
-        pixel_val = flat_img[pos]
-        bit = str(pixel_val & 1)  # Extract LSB
-        binary_message += bit
-        
-        if len(binary_message) % 8 == 0:
-            byte_val = int(binary_message[-8:], 2)
-            byte_sequence.append(byte_val)
+    coeff_positions = [
+        (1, 2), (2, 1), (2, 2), (3, 1), (1, 3),
+        (2, 3), (3, 2), (3, 3), (4, 2), (2, 4)
+    ]
+    
+    quant = 10
+    
+    # Process 8x8 blocks
+    for i in range(0, new_height, 8):
+        for j in range(0, new_width, 8):
+            block = y_channel[i:i+8, j:j+8]
+            dct_block = dct(dct(block.T, norm='ortho').T, norm='ortho')
             
-            if byte_sequence.endswith(MESSAGE_STOP_MARKER):
-                decoded_bytes = byte_sequence[:-len(MESSAGE_STOP_MARKER)]
-                return decoded_bytes.decode('utf-8', errors='ignore')
+            # Extract from ALL positions (no skipping)
+            for pos in coeff_positions:
+                x, y = pos
+                coeff = dct_block[x, y]
+                
+                quantized = round(coeff / quant)
+                
+                # Extract bit from parity of absolute value
+                bit = '1' if abs(quantized) % 2 != 0 else '0'
+                binary_message += bit
+                
+                if len(binary_message) % 8 == 0:
+                    byte_val = int(binary_message[-8:], 2)
+                    byte_sequence.append(byte_val)
+                    
+                    if byte_sequence.endswith(MESSAGE_STOP_MARKER):
+                        decoded_bytes = byte_sequence[:-len(MESSAGE_STOP_MARKER)]
+                        return decoded_bytes.decode('utf-8', errors='ignore')
     
     return "Could not find a valid secret message marker."
 

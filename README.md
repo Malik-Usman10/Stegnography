@@ -11,13 +11,19 @@ A powerful web-based steganography tool that allows you to hide secret messages 
 ### 🖼️ Multiple Steganography Algorithms for Images
 
 - **LSB (Least Significant Bit)** - Fast and efficient, perfect for PNG images
-- **F5 Algorithm** - JPEG-resilient with spread spectrum technique
+- **F5 Algorithm** - JPEG-resilient with DCT coefficient modulation
 - **DCT (Discrete Cosine Transform)** - Robust to compression and image processing
+
+### 📝 Text Steganography Algorithms
+
+- **Whitespace Encoding** - Uses spaces and tabs at line ends (invisible)
+- **Zero-Width Unicode** - Embeds invisible Unicode characters between words
+- **Synonym Substitution** - Replaces words with synonyms to encode data semantically
 
 ### 📁 Multi-Format Support
 
 - **Images**: PNG, JPG, JPEG, BMP
-- **Text Files**: .txt with marker-based encoding
+- **Text Files**: .txt with three different algorithms
 - **PDF Files**: Basic simulation (extensible)
 
 ### 🎨 Modern UI
@@ -82,26 +88,51 @@ http://localhost:5000
 
 ## 🔬 Algorithm Details
 
-### LSB (Least Significant Bit)
+### Image Algorithms
+
+#### LSB (Least Significant Bit)
 
 - **How it works**: Modifies the least significant bit of each RGB color channel
 - **Pros**: Fast, high capacity, imperceptible changes
 - **Cons**: Not resilient to compression or image modifications
 - **Best for**: PNG images, quick encoding/decoding
 
-### F5 Algorithm
+#### F5 Algorithm
 
-- **How it works**: Uses spread spectrum with pseudo-random positioning and LSB embedding
-- **Pros**: Resilient to JPEG compression, distributed embedding
-- **Cons**: Slightly lower capacity than pure LSB
+- **How it works**: Embeds data in DCT coefficients using quantization and parity
+- **Pros**: Resilient to JPEG compression, works in frequency domain
+- **Cons**: Moderate capacity, more complex
 - **Best for**: JPEG images, when compression resistance is needed
 
-### DCT (Discrete Cosine Transform)
+#### DCT (Discrete Cosine Transform)
 
 - **How it works**: Embeds data in mid-frequency DCT coefficients using quantization
 - **Pros**: Robust to compression and image processing, high quality preservation
 - **Cons**: More computationally intensive
 - **Best for**: High-quality images requiring robustness
+
+### Text Algorithms
+
+#### Whitespace Encoding
+
+- **How it works**: Uses spaces (0) and tabs (1) at the end of lines to encode binary data
+- **Pros**: Completely invisible in normal text editors, high capacity
+- **Cons**: Can be removed by text processors that strip trailing whitespace
+- **Best for**: Plain text files, code files, when invisibility is key
+
+#### Zero-Width Unicode
+
+- **How it works**: Inserts zero-width Unicode characters (U+200B, U+200C) between words
+- **Pros**: Undetectable by visual inspection, survives copy-paste
+- **Cons**: May be stripped by some text processors, lower capacity
+- **Best for**: Text that will be copied/pasted, web content
+
+#### Synonym Substitution
+
+- **How it works**: Replaces words with synonyms where each synonym represents 2 bits
+- **Pros**: Survives all text processing, semantic steganography
+- **Cons**: Changes text meaning slightly, requires synonym dictionary, lowest capacity
+- **Best for**: Natural language text, when robustness is critical
 
 ## 📂 Project Structure
 

@@ -58,8 +58,9 @@ def encode():
 
         # --- Text File Encoding ---
         elif file_type == 'text':
+            algorithm = request.form.get('algorithm-encode', 'whitespace')
             content = carrier_file.read().decode('utf-8')
-            new_content = encode_message_in_text(content, secret_message)
+            new_content = encode_message_in_text(content, secret_message, algorithm)
             
             text_io = BytesIO(new_content.encode('utf-8'))
             return send_file(text_io, mimetype='text/plain', as_attachment=True, download_name='stego-text.txt')
@@ -97,8 +98,9 @@ def decode():
 
         # --- Text File Decoding ---
         elif filename.endswith('.txt'):
+            algorithm = request.form.get('algorithm-decode', 'whitespace')
             content = stego_file.read().decode('utf-8')
-            decoded_message = decode_message_from_text(content)
+            decoded_message = decode_message_from_text(content, algorithm)
             return render_template('index.html', decoded_message=decoded_message)
 
         # --- PDF Decoding ---

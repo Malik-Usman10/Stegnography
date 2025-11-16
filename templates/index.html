@@ -60,15 +60,20 @@
                         <p id="stego-note-encode" class="mt-1 text-xs text-yellow-400">*Encoding for Text and PDF is handled on the Flask backend.</p>
                     </div>
 
-                    <!-- Algorithm Selector (for images) -->
+                    <!-- Algorithm Selector -->
                     <div id="algorithm-selector">
                         <label for="algorithm-encode" class="block text-sm font-medium text-gray-400 mb-2">Steganography Algorithm</label>
                         <select id="algorithm-encode" name="algorithm-encode" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo">
-                            <option value="lsb">LSB - Least Significant Bit (Fast, PNG)</option>
-                            <option value="f5">F5 - JPEG Resilient (Compression Resistant)</option>
-                            <option value="dct">DCT - Robust Transform (High Quality)</option>
+                            <!-- Image algorithms -->
+                            <option value="lsb" data-type="image">LSB - Least Significant Bit (Fast, PNG)</option>
+                            <option value="f5" data-type="image">F5 - JPEG Resilient (Compression Resistant)</option>
+                            <option value="dct" data-type="image">DCT - Robust Transform (High Quality)</option>
+                            <!-- Text algorithms -->
+                            <option value="whitespace" data-type="text">Whitespace - Spaces/Tabs Encoding</option>
+                            <option value="zero-width" data-type="text">Zero-Width Unicode - Invisible Characters</option>
+                            <option value="synonym" data-type="text">Synonym Substitution - Semantic Encoding</option>
                         </select>
-                        <p class="mt-1 text-xs text-gray-400">F5 and DCT are more resilient to compression and image processing.</p>
+                        <p id="algorithm-description" class="mt-1 text-xs text-gray-400">F5 and DCT are more resilient to compression and image processing.</p>
                     </div>
 
                     <!-- File Upload -->
@@ -94,11 +99,11 @@
                     <div class="p-4 bg-gray-700 rounded-lg text-gray-300 h-64">
                         <p class="font-semibold mb-2 text-white">Process:</p>
                         <ul class="list-disc list-inside text-sm space-y-1">
-                            <li><strong>LSB:</strong> Fast, works best with PNG. Not resilient to compression.</li>
-                            <li><strong>F5:</strong> JPEG-optimized, resilient to compression. Uses DCT coefficients.</li>
-                            <li><strong>DCT:</strong> Robust to image processing, high quality preservation.</li>
-                            <li>Text files use marker-based encoding.</li>
-                            <li>PDF steganography is currently simulated.</li>
+                            <li><strong>Images:</strong> LSB (PNG), F5 (JPEG), DCT (Robust)</li>
+                            <li><strong>Text:</strong> Whitespace (invisible), Zero-Width (undetectable), Synonym (semantic)</li>
+                            <li><strong>Whitespace:</strong> Uses spaces/tabs at line ends</li>
+                            <li><strong>Zero-Width:</strong> Invisible Unicode characters</li>
+                            <li><strong>Synonym:</strong> Replaces words with synonyms to encode bits</li>
                             <li>The resulting stego-file will automatically download upon successful encoding.</li>
                         </ul>
                     </div>
@@ -123,11 +128,16 @@
 
                     <!-- Algorithm Selector for Decoding -->
                     <div id="algorithm-selector-decode">
-                        <label for="algorithm-decode" class="block text-sm font-medium text-gray-400 mb-2">Algorithm Used (for images)</label>
+                        <label for="algorithm-decode" class="block text-sm font-medium text-gray-400 mb-2">Algorithm Used</label>
                         <select id="algorithm-decode" name="algorithm-decode" class="w-full p-3 bg-gray-700 text-white rounded-lg focus:ring-primary-indigo focus:border-primary-indigo">
-                            <option value="lsb">LSB - Least Significant Bit</option>
-                            <option value="f5">F5 - JPEG Resilient</option>
-                            <option value="dct">DCT - Robust Transform</option>
+                            <!-- Image algorithms -->
+                            <option value="lsb" data-type="image">LSB - Least Significant Bit</option>
+                            <option value="f5" data-type="image">F5 - JPEG Resilient</option>
+                            <option value="dct" data-type="image">DCT - Robust Transform</option>
+                            <!-- Text algorithms -->
+                            <option value="whitespace" data-type="text">Whitespace Encoding</option>
+                            <option value="zero-width" data-type="text">Zero-Width Unicode</option>
+                            <option value="synonym" data-type="text">Synonym Substitution</option>
                         </select>
                         <p class="mt-1 text-xs text-gray-400">Select the same algorithm used for encoding.</p>
                     </div>
@@ -177,15 +187,38 @@
             const fileInput = document.getElementById('carrier-file-encode');
             const statusText = document.getElementById('file-upload-status-encode');
             const algorithmSelector = document.getElementById('algorithm-selector');
+            const algorithmSelect = document.getElementById('algorithm-encode');
+            const algorithmDesc = document.getElementById('algorithm-description');
+            
+            // Show/hide options based on file type
+            const options = algorithmSelect.options;
+            for (let i = 0; i < options.length; i++) {
+                const optionType = options[i].getAttribute('data-type');
+                if (optionType === fileType) {
+                    options[i].style.display = 'block';
+                } else {
+                    options[i].style.display = 'none';
+                }
+            }
+            
+            // Select first visible option
+            for (let i = 0; i < options.length; i++) {
+                if (options[i].style.display !== 'none') {
+                    algorithmSelect.selectedIndex = i;
+                    break;
+                }
+            }
             
             if (fileType === 'image') {
                 fileInput.accept = 'image/*';
                 statusText.textContent = 'Click to select an Image file (PNG, JPG)';
                 algorithmSelector.style.display = 'block';
+                algorithmDesc.textContent = 'F5 and DCT are more resilient to compression and image processing.';
             } else if (fileType === 'text') {
                 fileInput.accept = '.txt';
                 statusText.textContent = 'Click to select a Text file (.txt)';
-                algorithmSelector.style.display = 'none';
+                algorithmSelector.style.display = 'block';
+                algorithmDesc.textContent = 'Whitespace is invisible, Zero-Width is undetectable, Synonym changes meaning subtly.';
             } else if (fileType === 'pdf') {
                 fileInput.accept = '.pdf';
                 statusText.textContent = 'Click to select a PDF file (.pdf)';
