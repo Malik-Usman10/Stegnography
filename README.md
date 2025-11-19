@@ -20,11 +20,17 @@ A powerful web-based steganography tool that allows you to hide secret messages 
 - **Zero-Width Unicode** - Embeds invisible Unicode characters between words
 - **Synonym Substitution** - Replaces words with synonyms to encode data semantically
 
+### 📄 PDF Steganography Algorithms
+
+- **Metadata + Comments** - Hides data in PDF metadata fields and properties
+- **Invisible Text Layer** - Embeds white text on white background (undetectable visually)
+- **Object Stream Manipulation** - Stores data in PDF internal structure
+
 ### 📁 Multi-Format Support
 
 - **Images**: PNG, JPG, JPEG, BMP
 - **Text Files**: .txt with three different algorithms
-- **PDF Files**: Basic simulation (extensible)
+- **PDF Files**: .pdf with three different algorithms
 
 ### 🎨 Modern UI
 
@@ -134,6 +140,29 @@ http://localhost:5000
 - **Cons**: Changes text meaning slightly, requires synonym dictionary, lowest capacity
 - **Best for**: Natural language text, when robustness is critical
 
+### PDF Algorithms
+
+#### Metadata + Comments
+
+- **How it works**: Stores message in PDF metadata fields (Subject, Keywords, Creator)
+- **Pros**: Simple, preserved by most PDF tools, good capacity
+- **Cons**: Can be viewed in document properties, may be stripped by some tools
+- **Best for**: Quick embedding, when metadata inspection is unlikely
+
+#### Invisible Text Layer
+
+- **How it works**: Overlays white text on white background using reportlab
+- **Pros**: Survives viewing and printing, extractable with text tools
+- **Cons**: Can be detected by text extraction, may affect file size
+- **Best for**: Documents that will be viewed but not analyzed
+
+#### Object Stream Manipulation
+
+- **How it works**: Embeds data in PDF internal structure using custom fields
+- **Pros**: Most robust, survives most PDF operations, hard to detect
+- **Cons**: Requires PDF structure knowledge, may not survive all PDF editors
+- **Best for**: Maximum security, when document will be processed
+
 ## 📂 Project Structure
 
 ```
@@ -155,8 +184,9 @@ Stegno-Tool/
 
 - **Backend**: Flask (Python web framework)
 - **Image Processing**: Pillow (PIL), NumPy, SciPy
+- **PDF Processing**: PyPDF2, ReportLab
 - **Frontend**: HTML5, Tailwind CSS, Vanilla JavaScript
-- **Algorithms**: Custom implementations of LSB, F5, and DCT
+- **Algorithms**: Custom implementations of LSB, F5, DCT, and various text/PDF methods
 
 ## 🔒 Security Notes
 

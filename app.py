@@ -67,7 +67,12 @@ def encode():
 
         # --- PDF Encoding ---
         elif file_type == 'pdf':
-            return "PDF steganography initiated (backend simulation complete).", 200
+            algorithm = request.form.get('algorithm-encode', 'metadata')
+            pdf_content = carrier_file.read()
+            encoded_pdf = encode_message_in_pdf(pdf_content, secret_message, algorithm)
+            
+            pdf_io = BytesIO(encoded_pdf)
+            return send_file(pdf_io, mimetype='application/pdf', as_attachment=True, download_name='stego-document.pdf')
 
     except ValueError as e:
         return f"Encoding Error: {e}", 400
@@ -105,8 +110,9 @@ def decode():
 
         # --- PDF Decoding ---
         elif filename.endswith('.pdf'):
+            algorithm = request.form.get('algorithm-decode', 'metadata')
             pdf_content = stego_file.read()
-            decoded_message = decode_message_from_pdf(pdf_content)
+            decoded_message = decode_message_from_pdf(pdf_content, algorithm)
             return render_template('index.html', decoded_message=decoded_message)
 
         else:

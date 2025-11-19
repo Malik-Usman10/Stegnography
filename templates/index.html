@@ -72,6 +72,10 @@
                             <option value="whitespace" data-type="text">Whitespace - Spaces/Tabs Encoding</option>
                             <option value="zero-width" data-type="text">Zero-Width Unicode - Invisible Characters</option>
                             <option value="synonym" data-type="text">Synonym Substitution - Semantic Encoding</option>
+                            <!-- PDF algorithms -->
+                            <option value="metadata" data-type="pdf">Metadata + Comments - Hidden Fields</option>
+                            <option value="invisible-text" data-type="pdf">Invisible Text Layer - White on White</option>
+                            <option value="object-stream" data-type="pdf">Object Stream - Internal Structure</option>
                         </select>
                         <p id="algorithm-description" class="mt-1 text-xs text-gray-400">F5 and DCT are more resilient to compression and image processing.</p>
                     </div>
@@ -100,10 +104,11 @@
                         <p class="font-semibold mb-2 text-white">Process:</p>
                         <ul class="list-disc list-inside text-sm space-y-1">
                             <li><strong>Images:</strong> LSB (PNG), F5 (JPEG), DCT (Robust)</li>
-                            <li><strong>Text:</strong> Whitespace (invisible), Zero-Width (undetectable), Synonym (semantic)</li>
-                            <li><strong>Whitespace:</strong> Uses spaces/tabs at line ends</li>
-                            <li><strong>Zero-Width:</strong> Invisible Unicode characters</li>
-                            <li><strong>Synonym:</strong> Replaces words with synonyms to encode bits</li>
+                            <li><strong>Text:</strong> Whitespace, Zero-Width, Synonym</li>
+                            <li><strong>PDF:</strong> Metadata, Invisible Text, Object Stream</li>
+                            <li><strong>Metadata:</strong> Hides in PDF properties/comments</li>
+                            <li><strong>Invisible Text:</strong> White text on white background</li>
+                            <li><strong>Object Stream:</strong> Embeds in PDF internal structure</li>
                             <li>The resulting stego-file will automatically download upon successful encoding.</li>
                         </ul>
                     </div>
@@ -138,6 +143,10 @@
                             <option value="whitespace" data-type="text">Whitespace Encoding</option>
                             <option value="zero-width" data-type="text">Zero-Width Unicode</option>
                             <option value="synonym" data-type="text">Synonym Substitution</option>
+                            <!-- PDF algorithms -->
+                            <option value="metadata" data-type="pdf">Metadata + Comments</option>
+                            <option value="invisible-text" data-type="pdf">Invisible Text Layer</option>
+                            <option value="object-stream" data-type="pdf">Object Stream</option>
                         </select>
                         <p class="mt-1 text-xs text-gray-400">Select the same algorithm used for encoding.</p>
                     </div>
@@ -222,7 +231,8 @@
             } else if (fileType === 'pdf') {
                 fileInput.accept = '.pdf';
                 statusText.textContent = 'Click to select a PDF file (.pdf)';
-                algorithmSelector.style.display = 'none';
+                algorithmSelector.style.display = 'block';
+                algorithmDesc.textContent = 'Metadata is simple, Invisible Text survives viewing, Object Stream is most robust.';
             }
         }
 
